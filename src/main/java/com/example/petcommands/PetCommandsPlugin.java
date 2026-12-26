@@ -12,6 +12,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Sittable;
 import org.bukkit.entity.Tameable;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,6 +24,10 @@ public class PetCommandsPlugin extends JavaPlugin implements CommandExecutor, Ta
     private static final double DEFAULT_RADIUS = 10.0;
     private static final double MAX_GROUP_RANGE = 10000.0;
     private static final String GROUP_TAG_PREFIX = "petgroup_";
+
+    // 20 ticks per second: 8 minutes = 9600 ticks, 2 minutes = 2400 ticks
+    private static final int EIGHT_MINUTES_TICKS = 8 * 60 * 20;
+    private static final int TWO_MINUTES_TICKS = 2 * 60 * 20;
 
     @Override
     public void onEnable() {
@@ -164,8 +170,21 @@ public class PetCommandsPlugin extends JavaPlugin implements CommandExecutor, Ta
 
     private void handleCome(Player player, String[] args) {
         if (args.length < 1) {
-            player.sendMessage(Component.text("Usage: /come <name>", NamedTextColor.RED));
+            player.sendMessage(Component.text("Usage: /come <name> [true|false]", NamedTextColor.RED));
             return;
+        }
+
+        boolean applyBuffs = false;
+        if (args.length >= 2) {
+            String buffArg = args[1].toLowerCase();
+            if (buffArg.equals("true")) {
+                applyBuffs = true;
+            } else if (buffArg.equals("false")) {
+                applyBuffs = false;
+            } else {
+                player.sendMessage(Component.text("Invalid option '" + args[1] + "'. Use 'true' or 'false'.", NamedTextColor.RED));
+                return;
+            }
         }
 
         String groupName = args[0];
@@ -177,14 +196,29 @@ public class PetCommandsPlugin extends JavaPlugin implements CommandExecutor, Ta
             return;
         }
 
+        List<PotionEffect> combatBuffs = List.of(
+            new PotionEffect(PotionEffectType.STRENGTH, EIGHT_MINUTES_TICKS, 1),
+            new PotionEffect(PotionEffectType.SPEED, EIGHT_MINUTES_TICKS, 1),
+            new PotionEffect(PotionEffectType.INVISIBILITY, EIGHT_MINUTES_TICKS, 0),
+            new PotionEffect(PotionEffectType.FIRE_RESISTANCE, EIGHT_MINUTES_TICKS, 0),
+            new PotionEffect(PotionEffectType.REGENERATION, TWO_MINUTES_TICKS, 1)
+        );
+
         for (Tameable pet : pets) {
             if (pet instanceof Sittable sittable) {
                 sittable.setSitting(false);
             }
             pet.teleport(player.getLocation());
+            if (applyBuffs) {
+                pet.addPotionEffects(combatBuffs);
+            }
         }
 
-        player.sendMessage(Component.text("Called " + pets.size() + " pet(s) from group '" + groupName + "' to you.", NamedTextColor.GREEN));
+        if (applyBuffs) {
+            player.sendMessage(Component.text("Called and buffed " + pets.size() + " pet(s) from group '" + groupName + "'!", NamedTextColor.GREEN));
+        } else {
+            player.sendMessage(Component.text("Called " + pets.size() + " pet(s) from group '" + groupName + "' to you.", NamedTextColor.GREEN));
+        }
     }
 
     private List<Tameable> findOwnedPets(Player player, double radius, String ageFilter, String requiredTag) {
@@ -203,15 +237,14 @@ public class PetCommandsPlugin extends JavaPlugin implements CommandExecutor, Ta
                 if (ageFilter.equals("baby") && ageable.isAdult()) {
                     continue;
                 }
-                if (ageFilter.equals("adult") && !ageable.isAdult()) {
-                    continue;
-                }
-            }
-            result.add(tameable);
-        }
-        return result;
-    }
-
+if (ageFilter.equals("adult") && !ageable.isAdult()) {
+continue;
+}
+}
+result.add(tameable);
+}
+return result;
+}
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!(sender instanceof Player player)) {
@@ -221,6 +254,12 @@ public class PetCommandsPlugin extends JavaPlugin implements CommandExecutor, Ta
         String cmdName = command.getName().toLowerCase();
         if ((cmdName.equals("sit") || cmdName.equals("stand")) && args.length == 2) {
             return List.of("baby", "adult").stream()
+                .filter(s -> s.startsWith(args[1].toLowerCase()))
+                .toList();
+        }
+
+        if (cmdName.equals("come") && args.length == 2) {
+            return List.of("true", "false").stream()
                 .filter(s -> s.startsWith(args[1].toLowerCase()))
                 .toList();
         }
@@ -239,8 +278,9 @@ public class PetCommandsPlugin extends JavaPlugin implements CommandExecutor, Ta
             }
             return groupNames.stream()
                 .filter(s -> s.startsWith(args[0].toLowerCase()))
-.toList();
-}
-return List.of();
-}
+                .toList();
+        }
+
+        return List.of();
+    }
 }
