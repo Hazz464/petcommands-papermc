@@ -9,12 +9,12 @@ repositories {
     mavenCentral()
     maven {
         name = 'papermc'
-        url = 'https://papermc.io'
+        url = 'https://repo.papermc.io/repository/maven-public/'
     }
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.2.build.87-stable'
+    compileOnly 'io.papermc.paper:paper-api:26.2.build.135-stable'
 }
 
 java {
