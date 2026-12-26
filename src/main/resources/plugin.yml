@@ -1,0 +1,24 @@
+name: PetCommands
+version: '1.0.0'
+main: com.example.petcommands.PetCommandsPlugin
+api-version: '26.2'
+description: Manage sitting, standing, and grouping for tamed pets.
+commands:
+  sit:
+    description: Make nearby tamed pets sit.
+    usage: /sit [radius] [baby|adult]
+  stand:
+    description: Make nearby tamed pets stand.
+    usage: /stand [radius] [baby|adult]
+  setgroup:
+    description: Assign nearby tamed pets to a named group.
+    usage: /setgroup <radius> <name>
+  sitgroup:
+    description: Make a named pet group sit.
+    usage: /sitgroup <name>
+  standgroup:
+    description: Make a named pet group stand.
+    usage: /standgroup <name>
+  come:
+    description: Teleport a named pet group to you.
+    usage: /come <name>
